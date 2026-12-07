@@ -1,0 +1,23 @@
+const express = require('express');
+const controller = require('../controllers/commerce.controller');
+const authenticate = require('../middlewares/authenticate');
+const authorizeRoles = require('../middlewares/authorizeRoles');
+const validate = require('../middlewares/validate');
+const schema = require('../validators/catalog.validator');
+const asyncHandler = require('../utils/asyncHandler');
+
+const router = express.Router();
+router.use(['/cart', '/wishlist', '/orders', '/library'], authenticate, authorizeRoles('CUSTOMER'));
+router.get('/cart', asyncHandler(controller.getCart));
+router.post('/cart/items', validate(schema.assetId), asyncHandler(controller.addCartItem));
+router.delete('/cart/items/:assetId', validate(schema.assetId, 'params'), asyncHandler(controller.removeCartItem));
+router.delete('/cart', asyncHandler(controller.clearCart));
+router.get('/wishlist', asyncHandler(controller.getWishlist));
+router.post('/wishlist', validate(schema.assetId), asyncHandler(controller.addWishlistItem));
+router.delete('/wishlist/:assetId', validate(schema.assetId, 'params'), asyncHandler(controller.removeWishlistItem));
+router.post('/orders/checkout', asyncHandler(controller.checkout));
+router.get('/orders', asyncHandler(controller.listOrders));
+router.get('/orders/:id', validate(schema.id, 'params'), asyncHandler(controller.getOrder));
+router.get('/library', asyncHandler(controller.getLibrary));
+router.post('/library/:assetId/download', validate(schema.assetId, 'params'), asyncHandler(controller.download));
+module.exports = router;
