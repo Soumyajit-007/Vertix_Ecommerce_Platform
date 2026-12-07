@@ -23,6 +23,8 @@ const Asset = sequelize.define('Asset', {
   sourcePublicId: { type: DataTypes.STRING(500), allowNull: false, unique: true },
   previewUrl: { type: DataTypes.STRING(2048), allowNull: false },
   previewPublicId: { type: DataTypes.STRING(500), allowNull: false, unique: true },
+  previewModelUrl: { type: DataTypes.STRING(2048), allowNull: true },
+  previewModelPublicId: { type: DataTypes.STRING(500), allowNull: true, unique: true },
   uploadedBy: { type: DataTypes.UUID, allowNull: false },
 }, {
   tableName: 'assets',

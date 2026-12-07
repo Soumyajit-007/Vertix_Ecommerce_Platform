@@ -1,10 +1,15 @@
 const { Sequelize } = require('sequelize');
+const fs = require('fs');
 require('dotenv').config();
 
-const cloudSqlInstance = process.env.CLOUD_SQL_CONNECTION_NAME;
+const cloudSqlConnectionName = process.env.CLOUD_SQL_CONNECTION_NAME;
 const socketPath = process.env.INSTANCE_UNIX_SOCKET
-  || (cloudSqlInstance ? `/cloudsql/${cloudSqlInstance}` : undefined);
+  || (cloudSqlConnectionName ? `/cloudsql/${cloudSqlConnectionName}` : undefined);
 const poolMax = Number.parseInt(process.env.DB_POOL_MAX, 10) || 5;
+const sslEnabled = process.env.DB_SSL === 'true';
+const sslCa = process.env.DB_SSL_CA_PATH
+  ? fs.readFileSync(process.env.DB_SSL_CA_PATH, 'utf8')
+  : process.env.DB_SSL_CA;
 
 const sequelize = new Sequelize(
   process.env.DB_NAME || 'asset_marketplace_dev',
@@ -21,6 +26,7 @@ const sequelize = new Sequelize(
       charset: 'utf8mb4',
       connectTimeout: 10000,
       ...(socketPath ? { socketPath } : {}),
+      ...(sslEnabled ? { ssl: { rejectUnauthorized: true, ...(sslCa ? { ca: sslCa } : {}) } } : {}),
     },
   }
 );

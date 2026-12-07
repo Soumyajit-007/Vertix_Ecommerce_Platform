@@ -30,6 +30,7 @@ async function createAsset(input, files, uploadedBy) {
   const cloudinary = requireCloudinary();
   const modelFile = files.modelFile[0];
   const previewImage = files.previewImage[0];
+  const previewModelFile = files.previewModelFile?.[0];
   const extension = path.extname(modelFile.originalname).slice(1).toLowerCase();
   const assetId = crypto.randomUUID();
   const safeName = path.basename(modelFile.originalname, path.extname(modelFile.originalname))
@@ -39,6 +40,7 @@ async function createAsset(input, files, uploadedBy) {
   const slug = `${slugBase}-${assetId.slice(0, 8)}`;
   let source;
   let preview;
+  let previewModel;
 
   try {
     source = await uploadBuffer(modelFile.buffer, {
@@ -55,6 +57,15 @@ async function createAsset(input, files, uploadedBy) {
       public_id: assetId,
       overwrite: false,
     });
+    if (previewModelFile) {
+      previewModel = await uploadBuffer(previewModelFile.buffer, {
+        resource_type: 'raw',
+        type: 'upload',
+        folder: 'vertix/model-previews',
+        public_id: `${assetId}/preview.glb`,
+        overwrite: false,
+      });
+    }
 
     const asset = await Asset.create({
       id: assetId,
@@ -74,12 +85,17 @@ async function createAsset(input, files, uploadedBy) {
       sourcePublicId: source.public_id,
       previewUrl: preview.secure_url,
       previewPublicId: preview.public_id,
+      previewModelUrl: previewModel?.secure_url || null,
+      previewModelPublicId: previewModel?.public_id || null,
       uploadedBy,
     });
     return asset;
   } catch (error) {
     if (preview?.public_id) {
       await cloudinary.uploader.destroy(preview.public_id, { resource_type: 'image' }).catch(() => {});
+    }
+    if (previewModel?.public_id) {
+      await cloudinary.uploader.destroy(previewModel.public_id, { resource_type: 'raw', type: 'upload' }).catch(() => {});
     }
     if (source?.public_id) {
       await cloudinary.uploader.destroy(source.public_id, { resource_type: 'raw', type: 'authenticated' }).catch(() => {});
@@ -168,7 +184,7 @@ async function browseAssets(query = {}) {
   const result = await Asset.findAndCountAll({
     where,
     include,
-    attributes: { exclude: ['sourcePublicId', 'previewPublicId', 'originalFileName', 'fileSize', 'uploadedBy'] },
+    attributes: { exclude: ['sourcePublicId', 'previewPublicId', 'previewModelPublicId', 'originalFileName', 'fileSize', 'uploadedBy'] },
     order: orderBy,
     limit,
     offset: (page - 1) * limit,
@@ -183,7 +199,7 @@ async function browseAssets(query = {}) {
 async function getPublicAsset(slug) {
   const asset = await Asset.findOne({
     where: { slug, status: 'PUBLISHED' },
-    attributes: { exclude: ['sourcePublicId', 'previewPublicId', 'originalFileName', 'fileSize', 'uploadedBy'] },
+    attributes: { exclude: ['sourcePublicId', 'previewPublicId', 'previewModelPublicId', 'originalFileName', 'fileSize', 'uploadedBy'] },
     include: [{ model: Category, as: 'category', required: false, attributes: ['id', 'name', 'slug'] }],
   });
   if (!asset) throw new AppError('Asset not found', 404, 'ASSET_NOT_FOUND');
@@ -199,6 +215,9 @@ async function deleteAsset(id) {
 
   await removeCloudAsset(asset.sourcePublicId, 'raw', 'authenticated');
   await removeCloudAsset(asset.previewPublicId, 'image', 'upload');
+  if (asset.previewModelPublicId) {
+    await removeCloudAsset(asset.previewModelPublicId, 'raw', 'upload');
+  }
   await asset.destroy();
 }
 

@@ -12,7 +12,7 @@ Vertix is a 3D asset marketplace backend for discovering, listing, and purchasin
 - Sequelize models and migrations for accounts, assets, categories, carts, wishlists, orders, and download entitlements.
 - Customer catalog with search, category/format/tag/price filters, sorting, pagination, and asset details.
 - Customer cart, wishlist, demo checkout, order history, owned asset library, and entitlement-gated short-lived downloads.
-- Admin-only asset upload/list/update/publish/archive/delete and category management using Multer and Cloudinary. Model files are authenticated raw assets; preview images are public Cloudinary images.
+- Admin-only asset upload/list/update/publish/archive/delete and category management using Multer and Cloudinary. Model files are authenticated raw assets; preview images and optional optimized GLB viewer previews are public Cloudinary assets.
 - Docker and Docker Compose setup with MySQL 8.4; Jest and Supertest are available for test suites.
 
 ## API routes
@@ -69,7 +69,7 @@ Create a Cloudinary account and copy its cloud name, API key, and API secret int
 
 To create the first admin, set `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PHONE`, and a 12-to-72-byte `ADMIN_PASSWORD` in `.env`, then run `npm run db:seed:admin` after migrations. Public registration always creates a `CUSTOMER`; it cannot grant admin access. The admin seeder is idempotent and does not change an existing account's password.
 
-The upload endpoint accepts one model file (up to `MAX_ASSET_FILE_BYTES`, 100 MiB by default) and one preview image (up to 5 MiB). Supported model extensions are `.blend`, `.dae`, `.fbx`, `.glb`, `.gltf`, `.obj`, `.ply`, `.stl`, `.usd`, `.usdz`, and `.zip`; preview images may be JPG, PNG, or WebP. Uploaded assets start as drafts. Source files use Cloudinary's authenticated raw delivery type; previews are public images. Cloudinary supports raw uploads and authenticated delivery for access-restricted assets ([upload/access documentation](https://cloudinary.com/documentation/upload_parameters)).
+The upload endpoint accepts one model file (up to `MAX_ASSET_FILE_BYTES`, 100 MiB by default), one preview image (up to 5 MiB), and an optional optimized `.glb` viewer preview (up to 5 MiB). The viewer preview is public, so upload a reduced preview copy rather than the paid source model. Supported source extensions are `.blend`, `.dae`, `.fbx`, `.glb`, `.gltf`, `.obj`, `.ply`, `.stl`, `.usd`, `.usdz`, and `.zip`; preview images may be JPG, PNG, or WebP. Uploaded assets start as drafts. Source files use Cloudinary's authenticated raw delivery type; preview assets use public delivery. Cloudinary supports raw uploads and authenticated delivery for access-restricted assets ([upload/access documentation](https://cloudinary.com/documentation/upload_parameters)).
 
 ### Docker Compose
 
@@ -79,7 +79,7 @@ docker compose up --build
 
 Compose starts MySQL, waits for its health check, runs the migration, and starts the API on `http://localhost:4000`. Swagger UI is available at `http://localhost:4000/api-docs`.
 
-For Google Cloud Run with Cloud SQL, attach the database to both the API service and a one-off migration job. Store credentials in Secret Manager, run `npm run db:migrate` from the job before deploying the matching API revision, and set `MAX_ASSET_FILE_BYTES=26214400` to keep multipart uploads within Cloud Run's HTTP request-size limit.
+For Cloud Run with Cloud SQL, create a MySQL instance and attach it to both the API service and a one-off migration job. Set `CLOUD_SQL_CONNECTION_NAME` to the instance connection name (`project-id:region:instance-id`); the app connects through Cloud Run's `/cloudsql/...` Unix socket. Grant the Cloud Run service account the Cloud SQL Client role and store database credentials and application secrets in Secret Manager. Run `npm run db:migrate` from the job before deploying the matching API revision. For Cloud Run uploads with an optional GLB preview, use `MAX_ASSET_FILE_BYTES=20971520` to leave request-size room for the required preview image and optional viewer preview. Cloud SQL and Cloud Run may incur charges; check the current pricing and billing estimates before creating the database.
 
 ### Run the API directly
 
