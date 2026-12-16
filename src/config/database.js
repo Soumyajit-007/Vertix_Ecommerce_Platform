@@ -1,4 +1,5 @@
 const { Sequelize } = require('sequelize');
+const mysql2 = require('mysql2');
 const fs = require('fs');
 require('dotenv').config();
 
@@ -19,6 +20,7 @@ const sequelize = new Sequelize(
     host: process.env.DB_HOST || '127.0.0.1',
     port: Number(process.env.DB_PORT) || 3306,
     dialect: 'mysql',
+    dialectModule: mysql2,
     logging: false,
     pool: { max: poolMax, min: 0, acquire: 30000, idle: 10000 },
     define: { underscored: true, timestamps: true },
