@@ -1,5 +1,6 @@
 const express = require('express');
 const { rateLimit } = require('express-rate-limit');
+const { isVercel } = require('../config/app');
 const authController = require('../controllers/auth.controller');
 const authenticate = require('../middlewares/authenticate');
 const validate = require('../middlewares/validate');
@@ -8,6 +9,7 @@ const asyncHandler = require('../utils/asyncHandler');
 
 const router = express.Router();
 const authRateLimit = rateLimit({
+  validate: { forwardedHeader: !isVercel },
   windowMs: 15 * 60 * 1000,
   limit: 20,
   standardHeaders: 'draft-8',

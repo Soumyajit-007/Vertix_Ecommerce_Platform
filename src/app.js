@@ -16,9 +16,10 @@ const openApiSpec = require('./docs/openapi');
 const app = express();
 
 app.disable('x-powered-by');
-app.set('trust proxy', process.env.TRUST_PROXY === 'true'
+const configuredProxy = process.env.TRUST_PROXY === 'true'
   ? true
-  : (Number(process.env.TRUST_PROXY) || false));
+  : (Number(process.env.TRUST_PROXY) || false);
+app.set('trust proxy', config.isVercel ? 1 : configuredProxy);
 
 app.use((req, res, next) => {
   const incomingRequestId = req.get('x-request-id');
@@ -52,6 +53,7 @@ app.use(morgan((tokens, req, res) => [
 }));
 
 const apiRateLimit = rateLimit({
+  validate: { forwardedHeader: !config.isVercel },
   windowMs: 15 * 60 * 1000,
   limit: 100,
   standardHeaders: 'draft-8',
