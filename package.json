@@ -16,6 +16,7 @@
     "test": "jest --runInBand"
   },
   "dependencies": {
+    "@google-cloud/cloud-sql-connector": "^1.13.2",
     "bcrypt": "^6.0.0",
     "cloudinary": "^2.11.0",
     "cookie-parser": "^1.4.7",
@@ -23,6 +24,7 @@
     "dotenv": "^16.4.7",
     "express": "^4.21.2",
     "express-rate-limit": "^8.7.5",
+    "google-auth-library": "^11.4.1",
     "helmet": "^8.0.0",
     "joi": "^18.3.2",
     "jsonwebtoken": "^9.0.3",
