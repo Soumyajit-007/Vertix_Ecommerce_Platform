@@ -31,7 +31,15 @@ if (useConnector) {
           connector = new Connector({ auth });
         }
         const options = await connector.getOptions({ instanceConnectionName, ipType: 'PUBLIC' });
-        config.dialectOptions = { ...dialectOptions, ...options };
+        // The connector authenticates and encrypts the stream before MySQL login.
+        const { authPlugins } = require('mysql2');
+        config.dialectOptions = {
+          ...dialectOptions,
+          ...options,
+          authPlugins: {
+            caching_sha2_password: authPlugins.caching_sha2_password({ overrideIsSecure: true }),
+          },
+        };
       },
     },
   };
